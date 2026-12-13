@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Orbit VPN</title>
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="bar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="5.5" fill="currentColor"/>
+          <ellipse cx="16" cy="16" rx="13" ry="7.5" transform="rotate(-28 16 16)" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="26.6" cy="9.4" r="3" class="brand-dot"/>
+        </svg>
+        <span>Orbit</span>
+      </div>
+      <button class="icon-btn" id="btn-settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="cockpit" aria-label="Connection">
+        <div class="status" aria-live="polite">
+          <h1 id="status-title">Starting</h1>
+          <dl class="facts" id="facts"></dl>
+        </div>
+
+        <div class="chart-wrap" id="chart-wrap">
+          <svg id="chart" viewBox="0 0 360 360" role="img" aria-label="Your servers, placed by direction and distance from you"></svg>
+          <button class="connect" id="btn-connect" type="button"><span id="connect-label">Connect</span></button>
+        </div>
+
+        <p class="note" id="conn-note" role="status" hidden></p>
+
+        <div class="readouts" id="readouts">
+          <div class="tile" data-series="down">
+            <span class="label">Download</span>
+            <span class="value" id="v-down">0 Mb/s</span>
+            <svg class="spark" id="spark-down" viewBox="0 0 160 36" aria-hidden="true"></svg>
+            <span class="spark-tip" hidden></span>
+          </div>
+          <div class="tile" data-series="up">
+            <span class="label">Upload</span>
+            <span class="value" id="v-up">0 Mb/s</span>
+            <svg class="spark" id="spark-up" viewBox="0 0 160 36" aria-hidden="true"></svg>
+            <span class="spark-tip" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <button class="current" id="btn-current" type="button" aria-haspopup="dialog"></button>
+
+        <section class="panel servers-panel" aria-labelledby="servers-title">
+          <div class="panel-head">
+            <h2 id="servers-title">Your servers</h2>
+            <button class="text-btn" data-open="add" type="button">Add server</button>
+          </div>
+          <ul class="srv-list" id="list-inline"></ul>
+        </section>
+
+        <section class="panel home" id="home-panel" aria-labelledby="home-title" hidden>
+          <h2 id="home-title">Home PC</h2>
+          <div id="home-body"></div>
+        </section>
+
+        <section class="panel tools" aria-label="Speed test">
+          <button class="ghost-btn" id="btn-speed" type="button">Test speed</button>
+          <p class="speed-result" id="speed-result"></p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <section class="sheet" id="sheet-servers" role="dialog" aria-modal="true" aria-labelledby="t-servers" hidden>
+    <div class="sheet-head">
+      <h2 id="t-servers">Choose server</h2>
+      <button class="text-btn" data-open="add" type="button">Add server</button>
+    </div>
+    <ul class="srv-list" id="list-sheet"></ul>
+  </section>
+
+  <section class="sheet" id="sheet-add" role="dialog" aria-modal="true" aria-labelledby="t-add" hidden>
+    <div class="sheet-head">
+      <h2 id="t-add">Add server</h2>
+      <button class="text-btn" data-close type="button">Close</button>
+    </div>
+    <div id="add-step-pick">
+      <p class="hint">On your server, run <code>sudo orbit show phone</code> (or <code>pc</code>). Then bring the config here.</p>
+      <div class="choices">
+        <button class="choice" id="add-scan" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4M8 12h8"/></svg>
+          <span><strong>Scan QR code</strong><small>Point the camera at the code in your server's terminal</small></span>
+        </button>
+        <button class="choice" id="add-file" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>
+          <span><strong>Open config file</strong><small>A .conf file copied from your server</small></span>
+        </button>
+        <button class="choice" id="add-paste" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2"/></svg>
+          <span><strong>Paste config</strong><small>Copy the text from <code>sudo orbit show pc --text</code></small></span>
+        </button>
+      </div>
+    </div>
+    <div id="add-step-paste" hidden>
+      <label class="field">
+        <span>Config text</span>
+        <textarea id="paste-text" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="[Interface]&#10;PrivateKey = ...&#10;&#10;[Peer]&#10;..."></textarea>
+      </label>
+      <p class="error" id="paste-error" role="alert" hidden></p>
+      <div class="actions"><button class="primary-btn" id="paste-continue" type="button">Continue</button></div>
+    </div>
+    <div id="add-step-confirm" hidden>
+      <label class="field"><span>Name</span><input id="new-name" maxlength="40" autocomplete="off"></label>
+      <label class="field"><span>Country</span><select id="new-cc"></select></label>
+      <p class="hint" id="new-info"></p>
+      <div class="actions"><button class="primary-btn" id="new-save" type="button">Add server</button></div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-edit" role="dialog" aria-modal="true" aria-labelledby="t-edit" hidden>
+    <div class="sheet-head">
+      <h2 id="t-edit">Server</h2>
+      <button class="text-btn" data-close type="button">Close</button>
+    </div>
+    <label class="field"><span>Name</span><input id="edit-name" maxlength="40" autocomplete="off"></label>
+    <label class="field"><span>Country</span><select id="edit-cc"></select></label>
+    <p class="hint" id="edit-info"></p>
+    <div class="actions split">
+      <button class="danger-btn" id="edit-delete" type="button">Delete server</button>
+      <button class="primary-btn" id="edit-save" type="button">Save</button>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-settings" role="dialog" aria-modal="true" aria-labelledby="t-settings" hidden>
+    <div class="sheet-head">
+      <h2 id="t-settings">Settings</h2>
+      <button class="text-btn" data-close type="button">Close</button>
+    </div>
+    <div class="setting">
+      <span class="setting-name" id="lbl-theme">Appearance</span>
+      <div class="segmented" role="radiogroup" aria-labelledby="lbl-theme" id="set-theme">
+        <button type="button" role="radio" data-value="system">System</button>
+        <button type="button" role="radio" data-value="day">Day</button>
+        <button type="button" role="radio" data-value="night">Night</button>
+      </div>
+    </div>
+    <label class="setting">
+      <span class="setting-name">DNS<small>Who looks up website names while you're connected</small></span>
+      <select id="set-dns">
+        <option value="server">Server default</option>
+        <option value="cloudflare">Cloudflare 1.1.1.1</option>
+        <option value="google">Google 8.8.8.8</option>
+        <option value="quad9">Quad9 9.9.9.9 (blocks malware)</option>
+        <option value="adguard">AdGuard (blocks ads)</option>
+      </select>
+    </label>
+    <label class="setting">
+      <span class="setting-name">Packet size (MTU)<small>Pick 1280 if some sites never load on mobile data</small></span>
+      <select id="set-mtu">
+        <option value="auto">Automatic</option>
+        <option value="1420">1420 (fastest)</option>
+        <option value="1380">1380</option>
+        <option value="1280">1280 (most compatible)</option>
+      </select>
+    </label>
+    <label class="setting toggle">
+      <span class="setting-name">Strict Wi-Fi mode<small>Connect through port 443, for college or office Wi-Fi that blocks VPNs</small></span>
+      <input type="checkbox" id="set-strict">
+    </label>
+    <label class="setting toggle">
+      <span class="setting-name">Connect when the app opens<small>Uses the last server you picked</small></span>
+      <input type="checkbox" id="set-auto">
+    </label>
+    <div class="setting" id="set-killswitch-row" hidden>
+      <span class="setting-name">Block internet without VPN<small>Android setting: Always-on VPN + Block connections without VPN</small></span>
+      <button class="ghost-btn" id="set-killswitch" type="button">Open</button>
+    </div>
+    <p class="about" id="about"></p>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/geo.js"></script>
+  <script src="js/wgconf.js"></script>
+  <script src="js/bridge.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+# Builds the phone app (APK) and the Windows app (EXE) on GitHub's computers.
+# Push this folder to a GitHub repository, open the "Actions" tab, pick the latest run,
+# and download "OrbitVPN-android" and "OrbitVPN-windows" from its Artifacts section.
+name: Build apps
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrbitVPN-android
+          path: android/app/build/outputs/apk/release/*.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build EXE
+        working-directory: windows
+        run: |
+          python -m pip install --upgrade pip pyinstaller -r requirements.txt
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --uac-admin --name "Orbit VPN" --icon orbit.ico --add-data "..\ui\www;www" orbit_vpn.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrbitVPN-windows
+          path: windows/dist/Orbit VPN
+
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Server script lint
+        run: sudo apt-get install -y shellcheck && shellcheck -S warning server/orbit-server.sh
+      - name: Config parser tests
+        run: node tests/wgconf.test.js
+      - name: Windows app logic tests (fake WireGuard)
+        run: python3 windows/tests/test_orbit_vpn.py

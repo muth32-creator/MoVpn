@@ -1,0 +1,20 @@
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+*.iml
+*.keystore
+*.jks
+
+# Windows app
+windows/build/
+windows/dist/
+windows/*.spec
+__pycache__/
+
+# Your own configs and keys never belong in git
+*.conf
+!android/**/*.conf
